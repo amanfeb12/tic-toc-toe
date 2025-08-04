@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Tic-Tac-Toe Web App | SkillCraft</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      background: #191a23;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #fff;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      justify-content: center;
+    }
+    .container {
+      background: #232343;
+      padding: 32px 20px 22px 20px;
+      border-radius: 18px;
+      box-shadow: 0 8px 36px #191a2361;
+      width: 350px;
+      max-width: 96vw;
+      margin: 20px 0;
+      text-align: center;
+    }
+    h1 {
+      color: #ffdd59;
+      margin-bottom: 12px;
+      font-size: 2em;
+      letter-spacing: 1px;
+    }
+    .game-mode {
+      margin-bottom: 20px;
+    }
+    label {
+      font-size: 1.09em;
+      margin: 0 7px 0 0;
+    }
+    select {
+      font-size: 1em;
+      border-radius: 6px;
+      padding: 2px 8px;
+      border: 1px solid #ffdd59a9;
+      background: #181a20;
+      color: #ffdd59;
+      margin-bottom: 7px;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 66px);
+      grid-template-rows: repeat(3, 66px);
+      gap: 7px;
+      margin: 18px auto;
+      justify-content: center;
+    }
+    .cell {
+      width: 66px;
+      height: 66px;
+      background: #1a1b27;
+      font-size: 2.1em;
+      color: #5c67f2;
+      border-radius: 10px;
+      box-shadow: 0 2px 16px #1a175445;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, color 0.2s;
+      font-weight: bold;
+      user-select: none;
+    }
+    .cell.winner {
+      background: #f2d16b;
+      color: #191a23;
+    }
+    .status {
+      font-size: 1.07em;
+      margin-bottom: 12px;
+      min-height: 24px;
+      color: #f2d16b;
+      font-weight: 500;
+      letter-spacing: 1px;
+    }
+    .btn {
+      background: #5c67f2;
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 10px 28px;
+      font-size: 1em;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.2s;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      outline: none;
+    }
+    .btn:hover {
+      background: #ffdd59;
+      color: #20223e;
+    }
+    @media (max-width: 400px) {
+      .board {
+        grid-template-columns: repeat(3, 55px);
+        grid-template-rows: repeat(3, 55px);
+      }
+      .cell {
+        width: 55px;
+        height: 55px;
+        font-size: 1.2em;
+      }
+      .container { padding: 14px 2vw; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Tic-Tac-Toe</h1>
+    <div class="game-mode">
+      <label for="mode">Mode:</label>
+      <select id="mode">
+        <option value="pvp">Player vs Player</option>
+        <option value="ai">Player vs Computer</option>
+      </select>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="board" id="board"></div>
+    <button class="btn" id="reset">Reset</button>
+  </div>
+  <script>
+    // Game variables
+    const boardElem = document.getElementById('board');
+    const statusElem = document.getElementById('status');
+    const resetBtn = document.getElementById('reset');
+    const modeSelect = document.getElementById('mode');
+    let board, currentPlayer, gameActive, mode;
+
+    function initGame() {
+      board = Array(9).fill('');
+      currentPlayer = 'X';
+      gameActive = true;
+      statusElem.textContent = `Turn: ${currentPlayer}`;
+      renderBoard();
+      mode = modeSelect.value;
+    }
+
+    // All possible winning combinations
+    const winPatterns = [
+      [0,1,2], [3,4,5], [6,7,8], // rows
+      [0,3,6], [1,4,7], [2,5,8], // columns
+      [0,4,8], [2,4,6]           // diagonals
+    ];
+
+    function renderBoard() {
+      boardElem.innerHTML = '';
+      board.forEach((cell, idx) => {
+        const cellElem = document.createElement('div');
+        cellElem.classList.add('cell');
+        cellElem.textContent = cell;
+        cellElem.addEventListener('click', () => cellClick(idx));
+        boardElem.appendChild(cellElem);
+      });
+    }
+
+    function cellClick(idx) {
+      if (!gameActive || board[idx]) return;
+
+      board[idx] = currentPlayer;
+      renderBoard();
+      if (checkWinner(currentPlayer)) {
+        statusElem.textContent = `Winner: ${currentPlayer}`;
+        highlightWinningCells(currentPlayer);
+        gameActive = false;
+        return;
+      }
+      if (board.every(c => c)) {
+        statusElem.textContent = `Draw!`;
+        gameActive = false;
+        return;
+      }
+      // Switch player or let AI play
+      if (mode === 'ai' && currentPlayer === 'X') {
+        currentPlayer = 'O';
+        statusElem.textContent = `Computer's turn...`;
+        setTimeout(computerMove, 600); // Delay for realism!
+      } else {
+        currentPlayer = (currentPlayer === 'X') ? 'O' : 'X';
+        statusElem.textContent = `Turn: ${currentPlayer}`;
+      }
+    }
+
+    function computerMove() {
+      if (!gameActive) return;
+      // Simple AI: pick a random empty spot
+      let emptyIndices = board
+        .map((val, idx) => val === '' ? idx : null)
+        .filter(idx => idx !== null);
+      // Basic: try to win or block, otherwise random
+      let idx = bestAIMove('O') ?? bestAIMove('X') ?? emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+      board[idx] = 'O';
+      renderBoard();
+      if (checkWinner('O')) {
+        statusElem.textContent = `Winner: Computer (O)`;
+        highlightWinningCells('O');
+        gameActive = false;
+        return;
+      }
+      if (board.every(c => c)) {
+        statusElem.textContent = `Draw!`;
+        gameActive = false;
+        return;
+      }
+      currentPlayer = 'X';
+      statusElem.textContent = `Turn: ${currentPlayer}`;
+    }
+
+    // Try to win or block (very basic AI)
+    function bestAIMove(player) {
+      for(let pattern of winPatterns) {
+        let [a, b, c] = pattern;
+        let line = [board[a], board[b], board[c]];
+        if (line.filter(v => v === player).length === 2 && line.includes('')) {
+          return pattern[line.indexOf('')];
+        }
+      }
+      return null;
+    }
+
+    function checkWinner(player) {
+      return winPatterns.some(pattern => 
+        pattern.every(idx => board[idx] === player)
+      );
+    }
+
+    function highlightWinningCells(player) {
+      let winnerLine = winPatterns.find(pattern => 
+        pattern.every(idx => board[idx] === player)
+      );
+      if (!winnerLine) return;
+      // Highlight
+      boardElem.querySelectorAll('.cell').forEach((cell, idx) => {
+        if (winnerLine.includes(idx)) cell.classList.add('winner');
+      });
+    }
+
+    resetBtn.onclick = initGame;
+    modeSelect.onchange = initGame;
+
+    initGame();
+  </script>
+</body>
+</html>
